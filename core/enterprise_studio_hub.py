@@ -1,4 +1,4 @@
-﻿import asyncio, json, os, shutil, sqlite3, subprocess, time, urllib.parse, urllib.request, uuid
+import asyncio, json, os, shutil, sqlite3, subprocess, time, urllib.parse, urllib.request, uuid
 from pathlib import Path
 import psutil, torch, uvicorn, websockets
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -169,7 +169,7 @@ async function send(mode){
   const p=document.getElementById('prompt').value.trim(), f=document.getElementById('imgFile').files[0];
   if(!p && !f) return alert('Введите промпт или выберите картинку');
   const fd=new FormData(); fd.append('prompt', p || 'Оживи изображение'); fd.append('mode', (mode==='video'&&f)?'i2v':mode);
-  fd.append('frames', document.getElementById('dur').value); fd.append('aspect', document.getElementById('asp').value); if(f) fd.append('file', f);
+  fd.append('frames', document.getElementById('dur').value); fd.append('aspect', document.getElementById('asp').value); fd.append('frames', document.getElementById('dur').value); fd.append('aspect', document.getElementById('asp').value); if(f) fd.append('file', f);
   document.getElementById('prompt').value=''; document.getElementById('imgFile').value='';
   await fetch('/run', {method:'POST', body:fd}); load();
 }
