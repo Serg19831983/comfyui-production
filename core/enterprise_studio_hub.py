@@ -55,7 +55,7 @@ def build_video_graph(prompt: str, prefix: str, image_name: str, frames: int = 8
     if is_i2v:
         g["1"] = {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": "wan2.1-i2v-14b-480p-Q4_K_M.gguf"}}
         g["10"] = {"class_type": "wanBlockSwap", "inputs": {"model": ["1", 0], "offload_txt_emb": False, "offload_img_emb": False, "blocks_to_swap": 20}}
-        g["11"] = {"class_type": "WanVideoTeaCacheKJ", "inputs": {"model": ["10", 0], "rel_l1_thresh": 0.25, "start_percent": 0.1, "end_percent": 1.0, "cache_device": "main_device", "coefficients": "i2v_480p"}}
+        g["11"] = {"class_type": "WanVideoTeaCacheKJ", "inputs": {"model": ["10", 0], "rel_l1_thresh": 0.25, "start_percent": 0.1, "end_percent": 1.0, "cache_device": "main_device", "coefficients": "i2v_480"}}
         g["20"] = {"class_type": "CLIPVisionLoader", "inputs": {"clip_name": "clip_vision_h.safetensors"}}
         g["21"] = {"class_type": "LoadImage", "inputs": {"image": image_name}}
         g["22"] = {"class_type": "CLIPVisionEncode", "inputs": {"clip_vision": ["20", 0], "image": ["21", 0], "crop": "center"}}
