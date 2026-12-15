@@ -42,7 +42,12 @@ def enhance_prompt(idea: str, mode: str) -> str:
                 if res: return res
         except Exception: continue
     return idea
-def build_video_graph(prompt: str, prefix: str, image_name: str, frames: int = 81, fps: int = 24) -> dict:
+def get_dims(aspect: str, is_img: bool = False):
+    if is_img:
+        return {"16:9": (1280, 720), "9:16": (720, 1280)}.get(aspect, (1024, 1024))
+    return {"9:16": (480, 832), "1:1": (640, 640)}.get(aspect, (832, 480))
+def build_video_graph(prompt: str, prefix: str, image_name: str, frames: int = 81, fps: int = 24, aspect: str = "16:9") -> dict:
+    w, h = get_dims(aspect, False)
     is_i2v = bool(image_name) and (MODELS_DIR / "unet" / "wan2.1-i2v-14b-480p-Q4_K_M.gguf").exists()
     g = {
         "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors", "type": "wan", "device": "default"}},
@@ -59,21 +64,22 @@ def build_video_graph(prompt: str, prefix: str, image_name: str, frames: int = 8
         g["20"] = {"class_type": "CLIPVisionLoader", "inputs": {"clip_name": "clip_vision_h.safetensors"}}
         g["21"] = {"class_type": "LoadImage", "inputs": {"image": image_name}}
         g["22"] = {"class_type": "CLIPVisionEncode", "inputs": {"clip_vision": ["20", 0], "image": ["21", 0], "crop": "center"}}
-        g["23"] = {"class_type": "WanImageToVideo", "inputs": {"positive": ["4", 0], "negative": ["5", 0], "vae": ["3", 0], "width": 832, "height": 480, "length": frames, "batch_size": 1, "clip_vision_output": ["22", 0], "start_image": ["21", 0]}}
+        g["23"] = {"class_type": "WanImageToVideo", "inputs": {"positive": ["4", 0], "negative": ["5", 0], "vae": ["3", 0], "width": w, "height": h, "length": frames, "batch_size": 1, "clip_vision_output": ["22", 0], "start_image": ["21", 0]}}
         g["7"] = {"class_type": "KSampler", "inputs": {"model": ["11", 0], "positive": ["23", 0], "negative": ["23", 1], "latent_image": ["23", 2], "seed": int.from_bytes(os.urandom(4), "big"), "steps": 20, "cfg": 6.0, "sampler_name": "uni_pc", "scheduler": "simple", "denoise": 1.0}}
     else:
         g["1"] = {"class_type": "UNETLoader", "inputs": {"unet_name": "wan2.1_t2v_1.3B_fp16.safetensors", "weight_dtype": "default"}}
         g["11"] = {"class_type": "WanVideoTeaCacheKJ", "inputs": {"model": ["1", 0], "rel_l1_thresh": 0.25, "start_percent": 0.1, "end_percent": 1.0, "cache_device": "main_device", "coefficients": "1.3B"}}
-        g["6"] = {"class_type": "EmptyHunyuanLatentVideo", "inputs": {"width": 832, "height": 480, "length": frames, "batch_size": 1}}
+        g["6"] = {"class_type": "EmptyHunyuanLatentVideo", "inputs": {"width": w, "height": h, "length": frames, "batch_size": 1}}
         g["7"] = {"class_type": "KSampler", "inputs": {"model": ["11", 0], "positive": ["4", 0], "negative": ["5", 0], "latent_image": ["6", 0], "seed": int.from_bytes(os.urandom(4), "big"), "steps": 20, "cfg": 6.0, "sampler_name": "uni_pc", "scheduler": "simple", "denoise": 1.0}}
     return g
-def build_image_graph(prompt: str, prefix: str) -> dict:
+def build_image_graph(prompt: str, prefix: str, aspect: str = "1:1") -> dict:
+    w, h = get_dims(aspect, True)
     return {
         "1": {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": "flux1-dev-Q4_K_S.gguf"}},
         "2": {"class_type": "DualCLIPLoader", "inputs": {"clip_name1": "t5xxl_fp8_e4m3fn.safetensors", "clip_name2": "clip_l.safetensors", "type": "flux", "device": "default"}},
         "3": {"class_type": "VAELoader", "inputs": {"vae_name": "ae.safetensors"}},
         "4": {"class_type": "CLIPTextEncode", "inputs": {"text": prompt, "clip": ["2", 0]}},
-        "5": {"class_type": "EmptySD3LatentImage", "inputs": {"width": 1024, "height": 1024, "batch_size": 1}},
+        "5": {"class_type": "EmptySD3LatentImage", "inputs": {"width": w, "height": h, "batch_size": 1}},
         "6": {"class_type": "KSampler", "inputs": {"model": ["1", 0], "positive": ["4", 0], "negative": ["4", 0], "latent_image": ["5", 0], "seed": int.from_bytes(os.urandom(4), "big"), "steps": 20, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "denoise": 1.0}},
         "7": {"class_type": "VAEDecode", "inputs": {"samples": ["6", 0], "vae": ["3", 0]}},
         "8": {"class_type": "SaveImage", "inputs": {"images": ["7", 0], "filename_prefix": prefix}}
@@ -88,14 +94,15 @@ def nvenc_upscale(raw_mp4: Path) -> Path:
 TASK_QUEUE = asyncio.Queue()
 async def cluster_worker():
     while True:
-        job_id, idea, mode, image_name = await TASK_QUEUE.get()
+        item = await TASK_QUEUE.get()
+        job_id, idea, mode, image_name, frames, aspect = (item + (81, '16:9'))[:6]
         try:
             purge_vram()
             update_job(job_id, status="Промпт...", progress=8, step_info="Ollama готовит промпт")
             prompt = enhance_prompt(idea, mode)
             update_job(job_id, status="Рендер...", progress=15, step_info="RTX 3060 выполняет граф", enhanced_prompt=prompt)
             cid = str(uuid.uuid4())
-            graph = build_image_graph(prompt, f"Img_{job_id}") if mode == "image" else build_video_graph(prompt, f"Vid_{job_id}", image_name)
+            graph = build_image_graph(prompt, f"Img_{job_id}", aspect) if mode == "image" else build_video_graph(prompt, f"Vid_{job_id}", image_name, frames, 24, aspect)
             async with websockets.connect(f"{COMFY_WS}?clientId={urllib.parse.quote(cid)}") as ws:
                 req = urllib.request.Request(f"{COMFY_HTTP}/prompt", data=json.dumps({"prompt": graph, "client_id": cid}).encode(), headers={"Content-Type": "application/json"}, method="POST")
                 try:
@@ -150,6 +157,10 @@ video,img.preview{width:100%;border-radius:10px;background:#000;max-height:360px
 <div class="panel">
 <textarea id="prompt" placeholder="Опишите сцену на русском..."></textarea>
 <div class="file-box"><input type="file" id="imgFile" accept="image/*"><button class="act-btn" onclick="document.getElementById('imgFile').value=''">Очистить</button></div>
+<div style="display:flex;gap:12px;margin:10px 0">
+<select id="dur" style="flex:1;padding:10px;background:#0b0d12;color:#fff;border:1px solid #334155;border-radius:8px"><option value="81">Длительность: ~3.5 сек (81 кадр)</option><option value="121">Длительность: 5 сек (121 кадр)</option><option value="241">Длительность: 10 сек (241 кадр)</option></select>
+<select id="asp" style="flex:1;padding:10px;background:#0b0d12;color:#fff;border:1px solid #334155;border-radius:8px"><option value="16:9">Формат: 16:9 (Горизонтальный)</option><option value="9:16">Формат: 9:16 (Вертикальный Reels/Shorts)</option><option value="1:1">Формат: 1:1 (Квадрат)</option></select>
+</div>
 <div class="btns"><button class="b-vid" onclick="send('video')">Сделать видео</button><button class="b-img" onclick="send('image')">Сделать картинку</button></div>
 </div>
 <div id="gallery" class="gallery"></div>
@@ -158,7 +169,7 @@ async function send(mode){
   const p=document.getElementById('prompt').value.trim(), f=document.getElementById('imgFile').files[0];
   if(!p && !f) return alert('Введите промпт или выберите картинку');
   const fd=new FormData(); fd.append('prompt', p || 'Оживи изображение'); fd.append('mode', (mode==='video'&&f)?'i2v':mode);
-  if(f) fd.append('file', f);
+  fd.append('frames', document.getElementById('dur').value); fd.append('aspect', document.getElementById('asp').value); if(f) fd.append('file', f);
   document.getElementById('prompt').value=''; document.getElementById('imgFile').value='';
   await fetch('/run', {method:'POST', body:fd}); load();
 }
@@ -202,7 +213,7 @@ def manual_purge():
     purge_vram()
     return {"ok": True}
 @app.post("/run")
-async def run_job(prompt: str = Form(...), mode: str = Form("video"), file: UploadFile = File(None)):
+async def run_job(prompt: str = Form(...), mode: str = Form("video"), frames: int = Form(81), aspect: str = Form("16:9"), file: UploadFile = File(None)):
     job_id = uuid.uuid4().hex[:8].upper()
     saved_name = ""
     if file and file.filename:
@@ -210,7 +221,7 @@ async def run_job(prompt: str = Form(...), mode: str = Form("video"), file: Uplo
         with open(IN_DIR / saved_name, "wb") as buf: shutil.copyfileobj(file.file, buf)
     label = "Видео из фото" if mode == "i2v" else ("Видео" if mode == "video" else "Картинка")
     with sqlite3.connect(DB_PATH) as conn: conn.execute("INSERT INTO jobs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (job_id, label, "В очереди...", 2, "Ожидание очереди", prompt, "", saved_name, "", int(time.time())))
-    await TASK_QUEUE.put((job_id, prompt, mode, saved_name))
+    await TASK_QUEUE.put((job_id, prompt, mode, saved_name, int(frames), aspect))
     return {"ok": True}
 @app.post("/animate/{job_id}")
 async def animate_existing(job_id: str):
