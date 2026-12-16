@@ -1,0 +1,104 @@
+### 1. Баги, утечки ресурсов, race conditions или узкие места
+
+#### Утечки ресурсов
+- **Утечка памяти при работе с WebSocket:** В функции `cluster_worker`, после завершения работы с WebSocket, соединение не закрывается явно. Это может привести к утечке ресурсов.
+- **Утечка памяти при работе с файлами:** В функции `nvenc_upscale`, если `hd_mp4` не создается, исходный файл остается без изменений, что может привести к накоплению временных файлов.
+
+#### Race conditions
+- **Race condition в TASK_QUEUE:** В функциях `animate_existing` и `retry_existing`, когда новые задачи добавляются в `TASK_QUEUE`, существует риск, что задачи могут пересекаться и вызвать неожиданные поведения.
+
+#### Узкие места
+- **Ограниченная производительность VRAM:** В функции `purge_vram`, очистка VRAM происходит через удаление моделей и очистку кэша, но это не гарантирует полную очистку VRAM.
+- **Ограниченная производительность Watchdog:** В функции `cluster_watchdog`, процесс мониторинга и перезапуска ComfyUI может быть слишком частым, что приводит к лишней нагрузке на систему.
+
+### 2. Проверка цепочки узлов ComfyUI
+
+#### build_video_graph
+- **Конфигурация UnetLoaderGGUF:** Убедитесь, что `wan2.1-i2v-14b-480p-Q4_K_M.gguf` существует и корректно загружается.
+- **Конфигурация WanVideoTeaCacheKJ:** Параметры `rel_l1_thresh`, `start_percent`, `end_percent` должны быть оптимизированы для конкретной задачи.
+- **Конфигурация VHS_VideoCombine:** Параметры `fps`, `format`, `crf` должны быть оптимизированы для конкретного видеоразрешения.
+
+#### build_image_graph
+- **Конфигурация UnetLoaderGGUF:** Убедитесь, что `flux1-dev-Q4_K_S.gguf` существует и корректно загружается.
+- **Конфигурация DualCLIPLoader:** Параметры `clip_name1`, `clip_name2` должны быть оптимизированы для конкретной задачи.
+- **Конфигурация KSampler:** Параметры `steps`, `cfg`, `sampler_name`, `scheduler` должны быть оптимизированы для конкретного разрешения.
+
+### 3. Инженерные улучшения
+
+#### Улучшение управления VRAM
+```python
+def purge_vram():
+    for m in ["work:latest", "qwen2.5:14b"]:
+        try:
+            urllib.request.urlopen(urllib.request.Request(f"{OLLAMA_BASE}/generate", data=json.dumps({"model": m, "keep_alive": 0}).encode(), headers={"Content-Type": "application/json"}, method="POST"), timeout=3)
+        except Exception:
+            pass
+    try:
+        urllib.request.urlopen(urllib.request.Request(f"{COMFY_HTTP}/free", data=json.dumps({"unload_models": True, "free_memory": True}).encode(), headers={"Content-Type": "application/json"}, method="POST"), timeout=5)
+    except Exception:
+        pass
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+        torch.cuda.ipc_collect()
+```
+
+#### Улучшение Watchdog
+```python
+async def cluster_watchdog():
+    py_exe = r"C:\AI_Project\ComfyUI\venv_prod\Scripts\python.exe"
+    while True:
+        await asyncio.sleep(15)
+        try:
+            urllib.request.urlopen(f"{COMFY_HTTP}/system_stats", timeout=3)
+        except Exception:
+            subprocess.Popen([py_exe, "main.py", "--listen", "127.0.0.1", "--port", "8188", "--reserve-vram", "1.5", "--fast"], cwd=str(COMFY_DIR))
+            await asyncio.sleep(60)  # Добавляем задержку перед следующим перезапуском
+```
+
+#### Улучшение обработки задач
+```python
+async def cluster_worker():
+    while True:
+        item = await TASK_QUEUE.get()
+        job_id, idea, mode, image_name, frames, aspect = (item + (81, '16:9'))[:6]
+        try:
+            purge_vram()
+            update_job(job_id, status="Промпт...", progress=8, step_info="Ollama готовит промпт")
+            prompt = enhance_prompt(idea, mode)
+            update_job(job_id, status="Рендер...", progress=15, step_info="RTX 3060 выполняет граф", enhanced_prompt=prompt)
+            cid = str(uuid.uuid4())
+            graph = build_image_graph(prompt, f"Img_{job_id}", aspect) if mode == "image" else build_video_graph(prompt, f"Vid_{job_id}", image_name, frames, 24, aspect)
+            async with websockets.connect(f"{COMFY_WS}?clientId={urllib.parse.quote(cid)}") as ws:
+                req = urllib.request.Request(f"{COMFY_HTTP}/prompt", data=json.dumps({"prompt": graph, "client_id": cid}).encode(), headers={"Content-Type": "application/json"}, method="POST")
+                try:
+                    with urllib.request.urlopen(req, timeout=15) as r:
+                        pid = json.loads(r.read().decode())["prompt_id"]
+                except urllib.error.HTTPError as he:
+                    raise RuntimeError(f"ComfyUI 400: {he.read().decode('utf-8', 'ignore')[:250]}")
+                while True:
+                    raw = await ws.recv()
+                    if isinstance(raw, bytes):
+                        continue
+                    msg = json.loads(raw)
+                    mtype, data = msg.get("type"), msg.get("data", {})
+                    if data.get("prompt_id") and data.get("prompt_id") != pid:
+                        continue
+                    if mtype == "progress":
+                        val, mx = data.get("value", 0), max(data.get("max", 1), 1)
+                        update_job(job_id, progress=15 + int((val / mx) * 75), step_info=f"Шаг {val}/{mx}")
+                    elif mtype == "executing" and data.get("node") is None:
+                        break
+            ext = "*.png" if mode == "image" else "*.mp4"
+            pref = f"Img_{job_id}" if mode == "image" else f"Vid_{job_id}"
+            files = sorted(OUT_DIR.rglob(f"{pref}{ext}"), key=lambda p: p.stat().st_mtime, reverse=True)
+            final_path = nvenc_upscale(files[0]) if (files and mode != "image") else (files[0] if files else Path(""))
+            status_text = "Готово" if (final_path and final_path.exists()) else "Ошибка файла"
+            update_job(job_id, status=status_text, progress=100 if status_text == "Готово" else 0, step_info="Завершено", output_file=str(final_path))
+        except Exception as e:
+            update_job(job_id, status=f"Ошибка: {e}", progress=0, step_info="Сбой")
+        finally:
+            purge_vram()
+            TASK_QUEUE.task_done()
+```
+
+Эти улучшения помогут сделать кластер более устойчивым и эффективным.

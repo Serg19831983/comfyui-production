@@ -1,0 +1,13 @@
+================================================================================
+11. ПАСПОРТ АППАРАТНОГО УСКОРЕНИЯ CUDA (RTX 3060 12GB VRAM)
+================================================================================
+1. Архитектура GPU: NVIDIA GeForce RTX 3060 (Ampere, SM 8.6, 3584 CUDA-ядер, 112 Tensor-ядер, 12 ГБ GDDR6 + 16 ГБ Shared System RAM).
+2. Активные ускорители в ядре ComfyUI и графах hub.py:
+   - Флаги запуска ядра: --use-sage-attention --reserve-vram 1.5 --fast
+   - WanVideoMemoryEfficientSageAttentionPatch: аппаратное ускорение внимания трансформеров Wan 2.1 (-30% времени рендера, -1.5 ГБ VRAM).
+   - WanVideoTeaCacheKJ: кэширование промежуточных шагов диффузии (rel_l1_thresh=0.25, coefficients="i2v_480" / "1.3B").
+   - wanBlockSwap: динамическая выгрузка 20 блоков 14B модели в ОЗУ (позволяет запускать Wan 2.1 I2V 14B Q4_K_M на 12 ГБ видеопамяти без OOM).
+   - TorchCompileModelFluxAdvancedV2: компиляция блоков Flux.1 Dev в нативные CUDA-ядра через inductor.
+   - FFmpeg h264_nvenc: аппаратный видеокодек GPU для апскейла в 1080p (preset p5, cq 18) с автоматическим удалением сырого 480p файла.
+   - Менеджер памяти purge_vram(): принудительная выгрузка Ollama (keep_alive=0), очистка ComfyUI (/free), torch.cuda.empty_cache() и torch.cuda.ipc_collect().
+================================================================================

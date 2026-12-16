@@ -1,0 +1,22 @@
+﻿================================================================================
+07. ЭТАЛОННЫЕ СХЕМЫ УЗЛОВ COMFYUI (ПРОВЕРЕНО НА RTX 3060 12GB, БЕЗ HTTP 400)
+================================================================================
+1. Обязательные параметры узлов в текущей сборке ComfyUI:
+   - CLIPLoader: {"clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors", "type": "wan", "device": "default"}
+   - DualCLIPLoader: {"clip_name1": "t5xxl_fp8_e4m3fn.safetensors", "clip_name2": "clip_l.safetensors", "type": "flux", "device": "default"}
+   - CLIPVisionEncode: {"clip_vision": ["20", 0], "image": ["21", 0], "crop": "center"}
+   - VHS_VideoCombine: {"images": ["8", 0], "frame_rate": 24, "loop_count": 0, "filename_prefix": "Vid", "format": "video/h264-mp4", "pix_fmt": "yuv420p", "crf": 16, "save_metadata": True, "trim_to_audio": False, "pingpong": False, "save_output": True}
+2. Установленные узлы ускорения и экономии VRAM (KJNodes + GGUF + VFI):
+   - WanVideoTeaCacheKJ (coefficients: "1.3B" для T2V, "i2v_480p" для I2V, rel_l1_thresh: 0.25)
+   - wanBlockSwap (blocks_to_swap: 20 для 14B модели на 12 ГБ VRAM)
+   - WanVideoMemoryEfficientSageAttentionPatch
+   - TorchCompileModelWanVideoV2 / TorchCompileModelFluxAdvancedV2
+   - UnetLoaderGGUF / CLIPLoaderGGUF / DualCLIPLoaderGGUF
+   - RIFE VFI (ckpt_name: "rife47.pth", multiplier: 2)
+3. ЖЕСТКИЕ ПРАВИЛА ДЛЯ POWERHELL И PYTHON:
+   - PowerShell 5.1 не принимает длинные многострочные вставки в консоль и не поддерживает параметр -Form у Invoke-RestMethod.
+   - Любые правки Python-файлов передавать ТОЛЬКО через Base64:
+     $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($code)); & $py -c "import base64; exec(base64.b64decode('$b64'))"
+   - Перед сохранением проверять синтаксис через ast.parse() и проверять состояние окружения/БД до запуска.
+   - Не писать длинные URL открытым текстом в скриптах (собирать через [char[]]).
+================================================================================

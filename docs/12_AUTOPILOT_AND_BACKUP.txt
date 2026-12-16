@@ -1,0 +1,15 @@
+================================================================================
+12. АВТОЗАПУСК WINDOWS, БЭКАПЫ И ВОССТАНОВЛЕНИЕ НА ЧИСТОЙ СИСТЕМЕ
+================================================================================
+[1. ДОБАВИТЬ АВТОЗАПУСК КЛАСТЕРА ПРИ ВХОДЕ В WINDOWS]
+$Action = New-ScheduledTaskAction -Execute "C:\AI_Project\comfyui-production\scripts\EMPIRE_CONTROL_HUB.bat"
+$Trigger = New-ScheduledTaskTrigger -AtLogOn
+Register-ScheduledTask -TaskName "AI_Cluster_2026_AutoStart" -Action $Action -Trigger $Trigger -RunLevel Highest -Force
+[2. УДАЛИТЬ АВТОЗАПУСК]
+Unregister-ScheduledTask -TaskName "AI_Cluster_2026_AutoStart" -Confirm:$false
+[3. ЗАПУСТИТЬ СНЭПШОТ БАЗЫ И КОДА ВРУЧНУЮ]
+C:\AI_Project\ComfyUI\venv_prod\Scripts\python.exe C:\AI_Project\comfyui-production\scripts\auto_backup.py
+[4. ВОССТАНОВЛЕНИЕ ПРОЕКТА С GITHUB НА НОВОЙ WINDOWS]
+git clone https://github.com C:\AI_Project\comfyui-production
+# Далее скопировать папку C:\AI_Models и запустить C:\AI_Project\comfyui-production\scripts\EMPIRE_CONTROL_HUB.bat
+================================================================================

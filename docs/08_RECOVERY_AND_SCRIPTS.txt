@@ -1,0 +1,23 @@
+﻿================================================================================
+08. ГОТОВЫЕ КОДЫ: ВОССТАНОВЛЕНИЕ, ЗАПУСК, GIT-БЭКАП И ОЧИСТКА VRAM
+================================================================================
+[А. ПОЛНЫЙ ПЕРЕЗАПУСК ВСЕГО КЛАСТЕРА (8188 + 9000)]
+Get-Process -Name "python","pythonw" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+$py = "C:\AI_Project\ComfyUI\venv_prod\Scripts\python.exe"
+Start-Process -FilePath $py -ArgumentList "main.py --listen 127.0.0.1 --port 8188 --use-sage-attention --reserve-vram 1.5 --fast" -WorkingDirectory "C:\AI_Project\ComfyUI"
+Start-Sleep -Seconds 6
+Start-Process -FilePath $py -ArgumentList "core\hub.py" -WorkingDirectory "C:\AI_Project\comfyui-production"
+Start-Sleep -Seconds 2
+Start-Process (-join ([char[]](104,116,116,112,58,47,47,49,50,55,46,48,46,48,46,49,58,57,48,48,48,47)))
+[Б. ПРИНУДИТЕЛЬНЫЙ СБРОС ВСЕЙ ВИДЕОПАМЯТИ (OLLAMA + COMFYUI)]
+ollama stop work:latest
+ollama stop qwen2.5:14b
+Invoke-RestMethod -Uri (-join ([char[]](104,116,116,112,58,47,47,49,50,55,46,48,46,48,46,49,58,56,49,56,56,47,102,114,101,101))) -Method Post -Body '{"unload_models":true,"free_memory":true}' -ContentType "application/json"
+[В. СОХРАНЕНИЕ ВЕСЬ КОД В GITHUB (Serg19831983/comfyui-production)]
+Set-Location "C:\AI_Project\comfyui-production"
+git add .
+if (git status --porcelain) { git commit -m "backup: sync cluster state" -q }
+git push -u origin main
+[Г. ОБНОВЛЕНИЕ 06_WORKING_HUB_CODE.txt ПОСЛЕ ЛЮБЫХ ПРАВОК]
+Copy-Item "C:\AI_Project\comfyui-production\core\hub.py" "$env:USERPROFILE\Desktop\AI_MASTER_BRAIN_2026\06_WORKING_HUB_CODE.txt" -Force
+================================================================================

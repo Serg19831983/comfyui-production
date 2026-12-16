@@ -1,0 +1,46 @@
+﻿================================================================================
+1. СИСТЕМНЫЙ ПАСПОРТ ПК И ПРОЕКТОВ (АКТУАЛЬНО НА ДЕКАБРЬ 2026)
+================================================================================
+[ЖЕЛЕЗО И ОС]
+- Компьютер: DESKTOP-RIBA570 (ASUS)
+- ОС: Windows 10 IoT Корпоративная LTSC (Build 19044, 64-bit)
+- Процессор: AMD Ryzen 7 3700X (8 ядер / 16 потоков, 4051 МГц)
+- Оперативная память: 32 ГБ DDR4 @ 3600 МГц (2x16 ГБ G.Skill в слотах DIMM_A2 / DIMM_B2)
+- Видеокарта: NVIDIA GeForce RTX 3060 (12 ГБ VRAM, архитектура Ampere, CUDA)
+- Системный диск: KINGSTON SKC3000S512G (NVMe SSD, 476.83 ГБ единый раздел C:, свободно ~252 ГБ)
+- Файл подкачки (Pagefile): 32768 - 49152 МБ на диске C:
+[ГЛАВНАЯ БОЕВАЯ СИСТЕМА (PRODUCTION)]
+- Ядро ComfyUI: C:\AI_Project\ComfyUI
+- Рабочее окружение Python (GPU CUDA): C:\AI_Project\ComfyUI\venv_prod\Scripts\python.exe
+- Резервное окружение Python: C:\AI_Project\ComfyUI\venv\Scripts\python.exe
+- Репозиторий и API-оркестратор: C:\AI_Project\comfyui-production
+- Облачный GitHub: https://github.com (ветка main)
+- Главный скрипт сервера (порт 9000): C:\AI_Project\comfyui-production\core\hub.py (копия: enterprise_studio_hub.py)
+- База данных задач (SQLite): C:\AI_Project\comfyui-production\data\studio_jobs.db
+- Входящие файлы для I2V: C:\AI_Project\ComfyUI\input
+- Готовые видео и картинки: C:\AI_Project\ComfyUI\output
+- FFmpeg (аппаратный NVENC): C:\AI_Project\bin\ffmpeg.exe
+- Ярлык запуска на Рабочем столе: EMPIRE_CONTROL_HUB.bat
+[ЕДИНЫЙ БАНК ВЕСОВ МОДЕЛЕЙ (C:\AI_Models)]
+Подключен в ComfyUI через C:\AI_Project\ComfyUI\extra_model_paths.yaml:
+- Видео T2V (быстрый): C:\AI_Models\diffusion_models\wan2.1_t2v_1.3B_fp16.safetensors (2.64 ГБ)
+- Видео I2V (тяжелый, оживление фото): C:\AI_Models\unet\wan2.1-i2v-14b-480p-Q4_K_M.gguf (10.56 ГБ)
+- Картинки (основной): C:\AI_Models\unet\flux1-dev-Q4_K_S.gguf (6.34 ГБ)
+- Картинки (резерв): C:\AI_Models\unet\flux1-dev-bnb-nf4.safetensors (10.70 ГБ)
+- Картинки Qwen: C:\AI_Models\diffusion_models\qwen_image_fp8_e4m3fn.safetensors (19.03 ГБ)
+- Текстовые энкодеры: umt5_xxl_fp8_e4m3fn_scaled.safetensors (6.27 ГБ), t5xxl_fp8_e4m3fn.safetensors (4.56 ГБ), qwen_3_4b.safetensors (7.49 ГБ), clip_l.safetensors (0.23 ГБ)
+- CLIP Vision (для I2V): C:\AI_Models\clip_vision\clip_vision_h.safetensors (1.18 ГБ)
+- VAE декодеры: ae.safetensors (0.31 ГБ, для Flux), wan_2.1_vae.safetensors (0.24 ГБ, для Wan)
+[ЛОКАЛЬНАЯ OLLAMA]
+- Адрес API: http://127.0.0.1:11434
+- Установленные модели:
+  1. work:latest (9.0 GB) - кастомная модель под код, сценарии и автоматизацию
+  2. qwen2.5:14b (9.0 GB) - базовая универсальная модель 14B
+[СЕТЕВЫЕ ПОРТЫ]
+- http://127.0.0.1:9000 - Веб-интерфейс AI Studio 2026 (генерация видео/фото, прогресс-бар, галерея)
+- http://127.0.0.1:8188 - Графовый редактор ComfyUI Core
+- http://127.0.0.1:11434 - Ollama LLM/VLM API
+[АРХИВНЫЕ И ЧЕРНОВЫЕ ПАПКИ НА C:\]
+- C:\AI_Project\legacy_archive - текстовые бэкапы старой сборки SABRINA ARK (2818 файлов .py.txt)
+- C:\AI_Animation, C:\AI_Animation_Dashboard, C:\AI_Empire_Studio, C:\AI_OS_CORE, C:\Alamut_Project, C:\LocalAI - ранние прототипы и мосты.
+================================================================================
