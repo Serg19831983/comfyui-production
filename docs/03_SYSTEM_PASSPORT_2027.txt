@@ -1,0 +1,13 @@
+=== ТЕХНИЧЕСКИЙ ПАСПОРТ EMPIRE STUDIO (СТАНДАРТ 2027) ===
+Дата сборки: 2026-12-16 20:19
+Хост: DESKTOP-RIBA570 | GPU: NVIDIA GeForce RTX 3060 | PyTorch: 2.14.1+cu126
+1. АРХИТЕКТУРА ПАЙПЛАЙНА (TWO-STAGE CINEMA 2027):
+- Этап 1 (Keyframes): Flux.1 Dev (Q4_K_S GGUF) + T5-XXL FP8 + CLIP-L -> 1280x720 / 720x1280, Euler Simple, 20 шагов.
+- Этап 2 (Motion 14B): Wan 2.1 I2V 14B (Q4_K_M GGUF) + CLIP Vision H + UMT5-XXL FP8 -> 25 шагов, CFG 5.5, UniPC.
+- Ускорение и память: SageAttention + WanVideoTeaCacheKJ (0.25) + wanBlockSwap (24 блока, offload emb=True) + Pagefile 64 ГБ.
+- Пост-продакшн: RIFE VFI v4.7 (интерполяция 24 -> 48/60 FPS) + FFmpeg NVENC (1080p Lanczos + Unsharp, CQ 16).
+- Оркестрация и LLM: FastAPI Hub (:9000) + ComfyUI Core (:8188) + Ollama Alamut (:11434) + ADB Pixel 7 Pro.
+2. ЗАЩИТА ОТ ОШИБОК И СБОЕВ:
+- Авто-лимит кадров для 14B I2V: <= 81 кадр (защита от OOM на 12 ГБ VRAM).
+- Полная выгрузка VRAM/RAM после каждого рендера: Ollama keep_alive=0 -> ComfyUI /free -> cuda.empty_cache().
+- Единая синхронизация: hub.py <-> enterprise_studio_hub.py <-> AI_MASTER_BRAIN_2026.
