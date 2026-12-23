@@ -1,4 +1,4 @@
-﻿import json, urllib.request, time, os, glob, subprocess
+import json, urllib.request, time, os, glob, subprocess
 URL = "http://127.0.0.1:8188"
 OUT_DIR = r"C:\AI_Project\ComfyUI\output"
 prompt_api = {

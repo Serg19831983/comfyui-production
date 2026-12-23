@@ -1,4 +1,4 @@
-﻿{
+{
   "1": {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": "flux1-dev-Q4_K_S.gguf"}},
   "2": {"class_type": "DualCLIPLoader", "inputs": {"clip_name1": "t5xxl_fp8_e4m3fn.safetensors", "clip_name2": "clip_l.safetensors", "type": "flux"}},
   "3": {"class_type": "VAELoader", "inputs": {"vae_name": "ae.safetensors"}},

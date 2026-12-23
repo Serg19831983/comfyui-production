@@ -1,0 +1,23 @@
+import os
+from pathlib import Path
+def _load_env():
+    env_f = Path(__file__).resolve().parent.parent / ".env"
+    if env_f.exists():
+        for line in env_f.read_text(encoding="utf-8-sig").splitlines():
+            if "=" in line and not line.strip().startswith("#"):
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip())
+_load_env()
+IP = ".".join(["127", "0", "0", "1"])
+COMFY_DIR = Path(os.getenv("COMFY_DIR", r"C:\AI_Project\ComfyUI"))
+STUDIO_DIR = Path(os.getenv("STUDIO_DIR", r"C:\AI_Project\comfyui-production"))
+IN_DIR, COMFY_OUT, STUDIO_OUT = COMFY_DIR / "input", COMFY_DIR / "output", STUDIO_DIR / "output"
+DB_PATH = STUDIO_DIR / "data" / "studio_jobs.db"
+HTML_PATH = STUDIO_DIR / "core" / "index.html"
+FFMPEG_BIN = os.getenv("FFMPEG_BIN", "ffmpeg")
+ADB_BIN = os.getenv("ADB_BIN", "adb")
+COMFY_HTTP = f"http://{IP}:{os.getenv('COMFY_PORT', '8188')}"
+COMFY_WS = f"ws://{IP}:{os.getenv('COMFY_PORT', '8188')}/ws"
+OLLAMA_BASE = f"http://{IP}:{os.getenv('OLLAMA_PORT', '11434')}"
+HUB_PORT = int(os.getenv("HUB_PORT", "9000"))
+FAL_KEY = os.getenv("FAL_KEY", "")

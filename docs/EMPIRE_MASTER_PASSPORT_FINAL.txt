@@ -1,0 +1,42 @@
+================================================================================
+EMPIRE_MASTER_PASSPORT_FINAL.txt — ЕДИНЫЙ ПАСПОРТ СИСТЕМЫ И ПРАВИЛ ДЛЯ ИИ
+УЗЕЛ: DESKTOP-RIBA570 | ДАТА АКТУАЛИЗАЦИИ: 21.12.2026
+ОСВОБОЖДЕНО МЕСТА НА ДИСКЕ C: 0.00 ГБ
+================================================================================
+
+[1. ЖЕЛЕЗО И БОЕВЫЕ ПУТИ]
+- GPU: NVIDIA GeForce RTX 3060 (12 GB VRAM, Ampere, Driver 560.81, CUDA 12.6)
+- CPU / RAM: AMD Ryzen 7 3700X (8C/16T) | 48 GB DDR4 | Смартфон: Google Pixel 7 Pro (ADB -> /sdcard/Download/AI_Studio_2026)
+- Боевой Python (С CUDA!): C:\AI_Project\ComfyUI\venv_prod\Scripts\python.exe (Системный Python310 и старый venv НЕ использовать!)
+- Агент разработки: C:\AI_Project\venv_agents\Scripts\aider.exe (Aider v0.86.2, winget в системе отсутствует)
+- Ядро студии: C:\AI_Project\comfyui-production (core\hub.py + core\index.html, БД: data\studio_jobs.db, выход: output\)
+- Порты: 8188 (ComfyUI), 9000 (Empire Studio Hub), 8501 (Aider Web UI), 11434 (Ollama)
+
+[2. ПАРК ЛОКАЛЬНЫХ НЕЙРОСЕТЕЙ И ВЕСОВ]
+- Ollama модели: sabrina-director-turbo (главный кино-промптер), gemma4-gpu, gemma4:12b, qwen2.5:14b, qwen2.5:7b.
+- Веса в C:\AI_Models:
+  * Фото: flux1-dev-Q4_K_S.gguf + t5xxl_fp8_e4m3fn + clip_l + ae.safetensors + 4x-UltraSharp.pth
+  * Видео: Wan2.2-T2V-A14B (HighNoise/LowNoise Q4_K_M), Wan2.2-I2V-A14B (Q6_K), wan2.1-i2v-14b-480p-Q4_K_M.gguf
+  * Ускоритель: Lightx2v\lightx2v_T2V_14B_cfg_step_distill_v2_lora_rank64_bf16.safetensors (6 шагов, CFG 1.0 по тегу [TURBO])
+  * Звук: mmaudio_large_44k_v2.pth, v1-44.pth, synchformer_state_dict.pth, best_netG.pt
+
+[3. ЖЕЛЕЗНЫЕ ЗАКОНЫ АРХИТЕКТУРЫ (НАРУШАТЬ ЗАПРЕЩЕНО)]
+1. ComfyUI запускать ТОЛЬКО с флагами: --fp32-vae --use-sage-attention --reserve-vram 1.5 (НИКОГДА --fp16-vae или --fast).
+2. Для 14B моделей перед KSampler обязателен узел wanBlockSwap (blocks_to_swap=10).
+3. Эталон рендера: dpmpp_2m / beta (28 шагов, CFG 5.5; в режиме [TURBO] — 6 шагов, CFG 1.0) -> RIFE 4.7 (float32, batch_size=1, torch_compile=False) -> FFmpeg h264_nvenc (1920x1080, 60 FPS, CQ 14, 45M-65M).
+4. Перед каждым рендером выгружать модели Ollama (keep_alive=0) и вызывать /free в ComfyUI.
+5. Стандарты выдачи кода от ИИ:
+   - НЕ давать длинные скрипты для прямой вставки в PowerShell (старый PowerShell 5.1 без PSReadLine обрезает буфер вставки на 4096 символах!).
+   - Давать чистый Python-код (в UTF-8 без BOM с проверкой ast.parse()) — пользователь копирует его в буфер и запускает через пульт '3_ПУЛЬТ_КОМАНД.bat' или цифрой '3' в PowerShell.
+
+[4. ЧТО УЖЕ ВНЕДРЕНО В HUB.PY И INDEX.HTML]
+- Подключена LoRA Lightx2v для ускорения видео в 5 раз (активируется тегом [TURBO] или кнопкой в UI).
+- Подключен звук MMAudio V2 (длительность duration = ln / 16.0) и роут POST /add_music/{jid} (+ кнопка '+ MP3' в UI).
+- Подключен апскейл ключевых кадров 4x-UltraSharp.pth + ImageScaleBy (0.5).
+- Реализована бесшовная цепочка сцен в /storyboard (Сцена 1/4..4/4) и авто-отправка готовых MP4 на Pixel 7 Pro по ADB.
+
+[5. ОТКРЫТЫЕ ЗАДАЧИ (ЧТО ДЕЛАТЬ ДАЛЬШЕ)]
+1. Провести первый боевой тест полного цикла через 1_ЗАПУСК_СТУДИИ_ВИДЕО.bat (идея -> sabrina-director-turbo -> [TURBO] Wan 2.2 + MMAudio -> 1080p60 -> Pixel 7 Pro).
+2. Внедрить визуальный ОТК (авто-контроль качества финального кадра через gemma4:12b перед сохранением ролика).
+3. При необходимости скачать недостающий CLIP для MMAudio (apple_DFN5B-CLIP-ViT-H-14-384_fp16.safetensors) в C:\AI_Models\mmaudio\ext_weights (сейчас работает в безопасном режиме mask_away_clip=True).
+================================================================================

@@ -63,43 +63,42 @@ def build_video_graph(prompt: str, prefix: str, image_name: str, frames: int = 1
     if image_name:
         g.update({
             "1": {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": "wan2.1-i2v-14b-480p-Q4_K_M.gguf"}},
-            "10": {"class_type": "wanBlockSwap", "inputs": {"model": ["1", 0], "offload_txt_emb": False, "offload_img_emb": False, "blocks_to_swap": 12}},
-            "11": {"class_type": "ModelSamplingSD3", "inputs": {"model": ["10", 0], "shift": 8.0}},
+            "10": {"class_type": "wanBlockSwap", "inputs": {"model": ["1", 0], "offload_txt_emb": False, "offload_img_emb": False, "blocks_to_swap": 8}},
             "20": {"class_type": "CLIPVisionLoader", "inputs": {"clip_name": "clip_vision_h.safetensors"}},
             "21": {"class_type": "LoadImage", "inputs": {"image": image_name}},
             "22": {"class_type": "CLIPVisionEncode", "inputs": {"clip_vision": ["20", 0], "image": ["21", 0], "crop": "center"}},
             "23": {"class_type": "WanImageToVideo", "inputs": {"positive": ["4", 0], "negative": ["5", 0], "vae": ["3", 0], "width": w, "height": h, "length": min(frames, 121), "batch_size": 1, "clip_vision_output": ["22", 0], "start_image": ["21", 0]}},
-            "7": {"class_type": "KSampler", "inputs": {"model": ["11", 0], "positive": ["23", 0], "negative": ["23", 1], "latent_image": ["23", 2], "seed": s_val, "steps": 28, "cfg": 6.0, "sampler_name": "uni_pc", "scheduler": "simple", "denoise": 1.0}}
+            "7": {"class_type": "KSampler", "inputs": {"model": ["10", 0], "positive": ["23", 0], "negative": ["23", 1], "latent_image": ["23", 2], "seed": s_val, "steps": 30, "cfg": 6.0, "sampler_name": "uni_pc", "scheduler": "simple", "denoise": 1.0}}
         })
     else:
         g.update({
-            "1": {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": "HighNoise/Wan2.2-T2V-A14B-HighNoise-Q4_K_M.gguf"}},
-            "10": {"class_type": "wanBlockSwap", "inputs": {"model": ["1", 0], "offload_txt_emb": False, "offload_img_emb": False, "blocks_to_swap": 12}},
-            "11": {"class_type": "ModelSamplingSD3", "inputs": {"model": ["10", 0], "shift": 8.0}},
-            "12": {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": "LowNoise/Wan2.2-T2V-A14B-LowNoise-Q4_K_M.gguf"}},
-            "13": {"class_type": "wanBlockSwap", "inputs": {"model": ["12", 0], "offload_txt_emb": False, "offload_img_emb": False, "blocks_to_swap": 12}},
-            "15": {"class_type": "ModelSamplingSD3", "inputs": {"model": ["13", 0], "shift": 8.0}},
+            "1": {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": "HighNoise\\Wan2.2-T2V-A14B-HighNoise-Q4_K_M.gguf"}},
+            "10": {"class_type": "wanBlockSwap", "inputs": {"model": ["1", 0], "offload_txt_emb": False, "offload_img_emb": False, "blocks_to_swap": 8}},
+            "12": {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": "LowNoise\\Wan2.2-T2V-A14B-LowNoise-Q4_K_M.gguf"}},
+            "13": {"class_type": "wanBlockSwap", "inputs": {"model": ["12", 0], "offload_txt_emb": False, "offload_img_emb": False, "blocks_to_swap": 8}},
+            "15": {"class_type": "wanBlockSwap", "inputs": {"model": ["13", 0], "shift": 8.0}},
             "6": {"class_type": "EmptyHunyuanLatentVideo", "inputs": {"width": w, "height": h, "length": min(frames, 121), "batch_size": 1}},
-            "30": {"class_type": "KSamplerAdvanced", "inputs": {"model": ["11", 0], "add_noise": "enable", "noise_seed": s_val, "steps": 28, "cfg": 5.5, "sampler_name": "uni_pc", "scheduler": "simple", "positive": ["4", 0], "negative": ["5", 0], "latent_image": ["6", 0], "start_at_step": 0, "end_at_step": 14, "return_with_leftover_noise": "enable"}},
-            "7": {"class_type": "KSamplerAdvanced", "inputs": {"model": ["15", 0], "add_noise": "disable", "noise_seed": s_val, "steps": 28, "cfg": 5.5, "sampler_name": "uni_pc", "scheduler": "simple", "positive": ["4", 0], "negative": ["5", 0], "latent_image": ["30", 0], "start_at_step": 14, "end_at_step": 28, "return_with_leftover_noise": "disable"}}
+            "30": {"class_type": "KSamplerAdvanced", "inputs": {"model": ["10", 0], "add_noise": "enable", "noise_seed": s_val, "steps": 30, "cfg": 5.5, "sampler_name": "uni_pc", "scheduler": "simple", "positive": ["4", 0], "negative": ["5", 0], "latent_image": ["6", 0], "start_at_step": 0, "end_at_step": 15, "return_with_leftover_noise": "enable"}},
+            "7": {"class_type": "KSamplerAdvanced", "inputs": {"model": ["15", 0], "add_noise": "disable", "noise_seed": s_val, "steps": 30, "cfg": 5.5, "sampler_name": "uni_pc", "scheduler": "simple", "positive": ["4", 0], "negative": ["5", 0], "latent_image": ["30", 0], "start_at_step": 15, "end_at_step": 30, "return_with_leftover_noise": "disable"}}
         })
-    g["14"] = {"class_type": "RIFE VFI", "inputs": {"ckpt_name": "rife47.pth", "clear_cache_after_n_frames": 10, "multiplier": 2, "fast_mode": True, "ensemble": True, "scale_factor": 1.0, "frames": ["8", 0]}}
-    g["9"] = {"class_type": "VHS_VideoCombine", "inputs": {"images": ["14", 0], "frame_rate": fps * 2, "loop_count": 0, "filename_prefix": prefix, "format": "video/h264-mp4", "pix_fmt": "yuv420p", "crf": 6, "save_metadata": True, "trim_to_audio": False, "pingpong": False, "save_output": True}}
+    g["14"] = {"class_type": "RIFE VFI", "inputs": {"ckpt_name": "rife47.pth", "clear_cache_after_n_frames": 10, "multiplier": 2, "fast_mode": True, "ensemble": True, "scale_factor": 1.0, "dtype": "float32", "batch_size": 1, "torch_compile": False, "frames": ["8", 0]}}
+    g["9"] = {"class_type": "VHS_VideoCombine", "inputs": {"images": ["14", 0], "frame_rate": fps * 2, "loop_count": 0, "filename_prefix": prefix, "format": "video/h264-mp4", "pix_fmt": "yuv420p", "crf": 4, "save_metadata": True, "trim_to_audio": False, "pingpong": False, "save_output": True}}
     return g
 def build_image_graph(prompt: str, prefix: str, aspect: str = "1:1") -> dict:
     purge_vram()
     w, h = get_dims(aspect, True)
-    return {"1": {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": "flux1-dev-Q4_K_S.gguf"}}, "2": {"class_type": "DualCLIPLoader", "inputs": {"clip_name1": "t5xxl_fp8_e4m3fn.safetensors", "clip_name2": "clip_l.safetensors", "type": "flux", "device": "default"}}, "3": {"class_type": "VAELoader", "inputs": {"vae_name": "ae.safetensors"}}, "4": {"class_type": "CLIPTextEncode", "inputs": {"text": prompt, "clip": ["2", 0]}}, "5": {"class_type": "EmptySD3LatentImage", "inputs": {"width": w, "height": h, "batch_size": 1}}, "6": {"class_type": "KSampler", "inputs": {"model": ["1", 0], "positive": ["4", 0], "negative": ["4", 0], "latent_image": ["5", 0], "seed": int.from_bytes(os.urandom(4), "big"), "steps": 35, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "denoise": 1.0}}, "7": {"class_type": "VAEDecode", "inputs": {"samples": ["6", 0], "vae": ["3", 0]}}, "8": {"class_type": "SaveImage", "inputs": {"images": ["7", 0], "filename_prefix": prefix}}}
+    return {"1": {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": "flux1-dev-Q4_K_S.gguf"}}, "2": {"class_type": "DualCLIPLoader", "inputs": {"clip_name1": "t5xxl_fp8_e4m3fn.safetensors", "clip_name2": "clip_l.safetensors", "type": "flux", "device": "default"}}, "3": {"class_type": "VAELoader", "inputs": {"vae_name": "ae.safetensors"}}, "4": {"class_type": "CLIPTextEncode", "inputs": {"text": prompt, "clip": ["2", 0]}}, "5": {"class_type": "EmptySD3LatentImage", "inputs": {"width": w, "height": h, "batch_size": 1}}, "6": {"class_type": "KSampler", "inputs": {"model": ["1", 0], "positive": ["4", 0], "negative": ["4", 0], "latent_image": ["5", 0], "seed": int.from_bytes(os.urandom(4), "big"), "steps": 30, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "denoise": 1.0}}, "7": {"class_type": "VAEDecode", "inputs": {"samples": ["6", 0], "vae": ["3", 0]}}, "8": {"class_type": "SaveImage", "inputs": {"images": ["7", 0], "filename_prefix": prefix}}}
 def nvenc_upscale(in_mp4: Path, out_mp4: Path):
     cmd = [
         FFMPEG_BIN, "-y", "-i", str(in_mp4),
-        "-vf", "scale=1920:1080:flags=lanczos,unsharp=5:5:0.9:5:5:0.0,eq=contrast=1.04:saturation=1.06",
+        "-vf", "scale=1920:1080:flags=lanczos,unsharp=5:5:0.8:5:5:0.0",
         "-r", "60",
-        "-c:v", "h264_nvenc", "-preset", "p7", "-tune", "hq",
-        "-rc", "cbr", "-b:v", "75M", "-maxrate", "90M", "-bufsize", "150M",
+        "-c:v", "h264_nvenc", "-rc", "vbr", "-cq", "14", "-b:v", "45M", "-maxrate", "65M",
         "-pix_fmt", "yuv420p", "-c:a", "copy", str(out_mp4)
     ]
-    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    if res.returncode != 0 or not out_mp4.exists() or out_mp4.stat().st_size == 0:
+        shutil.copy2(in_mp4, out_mp4)
 
 def home(): return HTML_UI
 
@@ -107,58 +106,34 @@ def home(): return HTML_UI
 def get_app_js():
     from fastapi.responses import Response
     js = r"""let curFilter = 'all';
-const $ = id => document.getElementById(id);
-function setPreset(t){ if($('prompt')) $('prompt').value = t; }
-function setFilter(f, el){
-  curFilter = f;
-  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
-  if(el) el.classList.add('active');
-  load();
-}
+function setPreset(t){ document.getElementById('prompt').value = t; }
+function setFilter(f, el){ curFilter = f; document.querySelectorAll('.tab').forEach(b => b.classList.remove('active')); el.classList.add('active'); load(); }
 async function magicPrompt(){
-  const el = $('prompt'), btn = $('btnMagic');
-  if(!el || !el.value.trim()) return alert('Сначала введите идею!');
-  const orig = btn ? btn.innerText : 'Улучшить промпт';
-  if(btn){ btn.innerText = 'Alamut пишет...'; btn.disabled = true; }
+  const el = document.getElementById('prompt'), btn = document.getElementById('btnMagic');
+  if(!el.value.trim()) return alert('Сначала напишите черновик идеи');
+  btn.innerText = 'Alamut пишет...'; btn.disabled = true;
   try{
-    const fd = new FormData();
-    fd.append('prompt', el.value.trim());
-    fd.append('mode', 'video');
+    const fd = new FormData(); fd.append('prompt', el.value.trim()); fd.append('mode', 'video');
     const r = await fetch('/magic_prompt', {method:'POST', body:fd});
     const d = await r.json();
     if(d.enhanced) el.value = d.enhanced;
-  } catch(e){ alert('Ошибка Alamut: ' + e); }
-  finally { if(btn){ btn.innerText = orig; btn.disabled = false; } }
+  } finally { btn.innerText = 'Улучшить промпт (Alamut)'; btn.disabled = false; }
 }
 async function send(mode){
-  const pEl = $('prompt'), fEl = $('imgFile');
-  const rawP = pEl ? pEl.value.trim() : '';
-  const f = (fEl && fEl.files) ? fEl.files[0] : null;
-  if(!rawP && !f) return alert('Введите промпт или выберите картинку!');
-  const cam = $('camMove') ? $('camMove').value : '';
-  const fd = new FormData();
-  fd.append('prompt', (rawP + cam).trim() || 'Оживи изображение');
+  const cam = document.getElementById('camMove') ? document.getElementById('camMove').value : ''; const p = (document.getElementById('prompt').value.trim() + cam).trim(), f = document.getElementById('imgFile').files[0];
+  if(!p && !f) return alert('Введите промпт или выберите картинку');
+  const fd = new FormData(); fd.append('prompt', p || 'Оживи изображение');
   fd.append('mode', (mode==='video' && f) ? 'i2v' : mode);
-  fd.append('frames', $('dur') ? $('dur').value : '81');
-  fd.append('aspect', $('asp') ? $('asp').value : '16:9');
-  fd.append('post_fx', $('postFx') ? $('postFx').value : 'none');
-  fd.append('seed', ($('seed') && $('seed').value) ? $('seed').value : '-1');
+  fd.append('frames', document.getElementById('dur').value);
+  fd.append('aspect', document.getElementById('asp').value); fd.append('post_fx', document.getElementById('postFx').value); fd.append('seed', document.getElementById('seed').value || '-1');
   if(f) fd.append('file', f);
-  if(pEl) pEl.value = '';
-  if(fEl) fEl.value = '';
-  const r = await fetch('/run', {method:'POST', body:fd});
-  if(!r.ok) alert('Ошибка запуска: ' + r.status);
-  load();
+  document.getElementById('prompt').value = ''; document.getElementById('imgFile').value = '';
+  await fetch('/run', {method:'POST', body:fd}); load();
 }
-async function act(u){ const r = await fetch(u, {method:'POST'}); if(!r.ok) alert('Ошибка: ' + r.status); load(); }
+async function runStoryboard(){ const p = document.getElementById("prompt").value.trim(); if(!p) return alert("Введите идею фильма!"); const fd = new FormData(); fd.append("prompt", p); fd.append("aspect", document.getElementById("asp").value); const r = await fetch("/storyboard", {method:"POST", body:fd}); const d = await r.json(); alert(d.msg); load(); }
+async function assembleMovie(){ const r = await fetch("/assemble_movie", {method:"POST"}); const d = await r.json(); alert(d.msg); load(); }
+async function act(u){ await fetch(u, {method:'POST'}); load(); }
 async function pushPixel(id){ const r = await fetch('/push_pixel/' + id, {method:'POST'}); const d = await r.json(); alert(d.msg); }
-async function assembleMovie(){ const r = await fetch('/assemble_movie', {method:'POST'}); const d = await r.json(); alert(d.msg); load(); }
-async function runStoryboard(){
-  const p = $('prompt') ? $('prompt').value.trim() : '';
-  if(!p) return alert('Введите идею фильма!');
-  const fd = new FormData(); fd.append('prompt', p); fd.append('aspect', $('asp') ? $('asp').value : '16:9');
-  const r = await fetch('/storyboard', {method:'POST', body:fd}); const d = await r.json(); alert(d.msg); load();
-}
 function renderCard(x){
   const stCls = x.status==='Готово' ? 'st-ok' : (x.status.indexOf('Ошибка')===0 ? 'st-err' : 'st-run');
   const isRun = x.status!=='Готово' && x.status.indexOf('Ошибка')!==0;
@@ -166,14 +141,11 @@ function renderCard(x){
   h += '<div style="display:flex;justify-content:space-between"><span class="badge-st ' + stCls + '">[' + x.mode + '] ' + x.status + ' (' + x.progress + '%)</span><span style="color:#64748b">#' + x.job_id + '</span></div>';
   if(isRun){ h += '<div class="prog-wrap"><div class="prog-bar" style="width:' + x.progress + '%"></div></div><small style="color:#94a3b8">' + x.step_info + '</small>'; }
   h += '<div style="font-size:14px">' + x.idea.replace(/</g,'&lt;') + '</div>';
-  if(x.media_url){
-    h += x.is_video ? '<video src="' + x.media_url + '" controls playsinline preload="metadata" loop style="width:100%;border-radius:10px;background:#000"></video>' : '<img class="preview" src="' + x.media_url + '">';
-  }
+  if(x.media_url){ h += x.is_video ? '<video src="' + x.media_url + '" controls loop></video>' : '<img class="preview" src="' + x.media_url + '">'; }
   h += '<div class="item-acts">';
   if(x.media_url){ h += '<a class="act" href="' + x.media_url + '" download>Скачать</a>'; }
   if(x.media_url && !x.is_video){ h += '<button class="act" style="background:#065f46" onclick="act(\'/animate/' + x.job_id + '\')">Оживить в видео</button>'; }
-  if(x.media_url && x.is_video){ h += '<button class="act" style="background:#7c2d12" onclick="act(\'/add_audio/' + x.job_id + '\')">Озвучить (MMAudio)</button>'; }
-  if(x.media_url){ h += '<button class="act" style="background:#1e3a8a" onclick="pushPixel(\'' + x.job_id + '\')">На телефон (USB)</button>'; }
+  if(x.media_url){ h += '<button class="act" style="background:#1e3a8a" onclick="pushPixel(\'' + x.job_id + '\')">На Pixel 7 Pro</button>'; }
   h += '<button class="act" onclick="act(\'/retry/' + x.job_id + '\')">Повтор</button>';
   h += '<button class="act" style="background:#450a0a" onclick="act(\'/delete/' + x.job_id + '\')">X</button>';
   h += '</div></div>';
@@ -182,20 +154,15 @@ function renderCard(x){
 async function load(){
   try{
     const [rj, rt] = await Promise.all([fetch('/jobs'), fetch('/telemetry')]);
-    if(rt.ok){
-      const t = await rt.json();
-      if($('d-comfy')) $('d-comfy').className = 'dot ' + (t.comfy==='ON'?'on':'');
-      if($('d-ollama')) $('d-ollama').className = 'dot ' + (t.ollama==='ON'?'on':'');
-      if($('d-px')) $('d-px').className = 'dot ' + (t.pixel && t.pixel!=='OFF'?'px':'');
-      if($('t-px')) $('t-px').innerText = (!t.pixel || t.pixel==='OFF') ? 'USB: Нет' : t.pixel;
-      if($('t-vram')) $('t-vram').innerText = 'VRAM: ' + (t.vram_used||0) + ' / ' + (t.vram_tot||12288) + ' MB';
-      if($('t-sys')) $('t-sys').innerText = 'GPU: ' + (t.gpu||0) + '% | ' + (t.temp||0) + 'C | CPU: ' + t.cpu + '% | Очередь: ' + t.queue;
-    }
-    if(rj.ok){
-      const d = await rj.json();
-      const filtered = d.filter(x => curFilter==='all' || (curFilter==='video' && x.is_video) || (curFilter==='image' && !x.is_video));
-      if($('gallery')) $('gallery').innerHTML = filtered.map(renderCard).join('');
-    }
+    const d = await rj.json(), t = await rt.json();
+    document.getElementById('d-comfy').className = 'dot ' + (t.comfy==='ON'?'on':'');
+    document.getElementById('d-ollama').className = 'dot ' + (t.ollama==='ON'?'on':'');
+    document.getElementById('d-px').className = 'dot ' + (t.pixel && t.pixel!=='OFF'?'px':'');
+    document.getElementById('t-px').innerText = (!t.pixel || t.pixel==='OFF') ? 'USB: Нет' : t.pixel;
+    document.getElementById('t-vram').innerText = 'VRAM: ' + (t.vram_used||0) + ' / ' + (t.vram_tot||12288) + ' MB';
+    document.getElementById('t-sys').innerText = 'GPU: ' + (t.gpu||0) + '% | ' + (t.temp||0) + 'C | CPU: ' + t.cpu + '% | Очередь: ' + t.queue;
+    const filtered = d.filter(x => curFilter==='all' || (curFilter==='video' && x.is_video) || (curFilter==='image' && !x.is_video));
+    document.getElementById('gallery').innerHTML = filtered.map(renderCard).join('');
   } catch(e){}
 }
 setInterval(load, 2000); load();"""
@@ -289,19 +256,6 @@ async def run_job(prompt: str = Form(...), mode: str = Form("video"), frames: in
     with sqlite3.connect(DB_PATH) as conn: conn.execute("INSERT INTO jobs (job_id, mode, status, progress, step_info, idea, enhanced_prompt, input_image, output_file, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (job_id, label, "В очереди...", 2, "Ожидание очереди", prompt, "", saved_name, "", int(time.time())))
     await TASK_QUEUE.put((job_id, prompt, mode, saved_name, int(frames), aspect, int(seed), post_fx))
     return {"ok": True}
-@app.post("/add_audio/{job_id}")
-async def add_audio(job_id: str):
-    with sqlite3.connect(DB_PATH) as conn:
-        row = conn.execute("SELECT idea, enhanced_prompt, output_file FROM jobs WHERE job_id=?", (job_id,)).fetchone()
-    fp = Path(row[2]) if (row and row[2] and Path(row[2]).is_file()) else next(COMFY_OUT.rglob(f"*{job_id}*.mp4"), None)
-    if not fp or not fp.is_file():
-        return {"ok": False, "msg": "Видео не найдено"}
-    new_id = uuid.uuid4().hex[:8].upper()
-    with sqlite3.connect(DB_PATH) as conn:
-        conn.execute("INSERT INTO jobs VALUES (?, 'Озвучка MMAudio', 'В очереди', 0, 'Ожидание звука', ?, ?, ?, '', ?)",
-                     (new_id, row[0], row[1] or row[0], str(fp), datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
-    await TASK_QUEUE.put((new_id, row[1] or row[0], "audio", str(fp), 81, "16:9", -1, "none"))
-    return {"ok": True}
 @app.post("/animate/{job_id}")
 async def animate_existing(job_id: str):
     with sqlite3.connect(DB_PATH) as conn: row = conn.execute("SELECT idea, output_file FROM jobs WHERE job_id=?", (job_id,)).fetchone()
@@ -383,7 +337,19 @@ def get_media(job_id: str):
     return HTMLResponse("Not found", status_code=404)
 @app.get("/jobs")
 def get_jobs():
-    with sqlite3.connect(DB_PATH) as conn: rows = conn.execute("SELECT job_id, mode, status, progress, step_info, idea, output_file FROM jobs ORDER BY created_at DESC LIMIT 20").fetchall()
-    return [{"job_id": r[0], "mode": r[1], "status": r[2], "progress": r[3] or 0, "step_info": r[4] or "", "idea": r[5], "media_url": f"/media/{r[0]}" if (r[6] and Path(r[6]).exists()) else "", "is_video": (str(out).lower().endswith(".mp4") or "видео" in mode.lower() or "фильм" in mode.lower() or "озвучка" in mode.lower())} for r in rows]
+    with sqlite3.connect(DB_PATH) as conn:
+        rows = conn.execute("SELECT job_id, mode, status, progress, step_info, idea, output_file FROM jobs ORDER BY created_at DESC LIMIT 30").fetchall()
+    out_list = []
+    for r in rows:
+        of = str(r[6]).strip() if r[6] else ""
+        has_f = bool(len(of) > 2 and Path(of).is_file())
+        is_v = bool(of.lower().endswith(".mp4") or any(k in str(r[1]).lower() for k in ("видео", "фильм", "озвучка", "сцена", "i2v")))
+        out_list.append({
+            "job_id": r[0], "mode": r[1] or "Видео", "status": r[2] or "Готово",
+            "progress": int(r[3]) if str(r[3]).isdigit() else (100 if r[2] == "Готово" else 0),
+            "step_info": r[4] or "", "idea": r[5] or "",
+            "media_url": f"/media/{r[0]}" if has_f else "", "is_video": is_v
+        })
+    return out_list
 if __name__ == "__main__":
     uvicorn.run(app, host="127.0.0.1", port=9000)

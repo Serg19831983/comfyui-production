@@ -1,4 +1,4 @@
-﻿import asyncio, json, os, shutil, sqlite3, subprocess, time, urllib.parse, urllib.request, uuid
+import asyncio, json, os, shutil, sqlite3, subprocess, time, urllib.parse, urllib.request, uuid
 from pathlib import Path
 import psutil, torch, uvicorn, websockets
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile

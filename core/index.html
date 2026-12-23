@@ -1,0 +1,113 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>EMPIRE STUDIO 2026</title>
+<style>
+body{background:#090d16;color:#e2e8f0;font-family:system-ui,sans-serif;margin:0;padding:16px}
+.wrap{max-width:1100px;margin:auto}.card{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:16px;margin-bottom:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+textarea,input,select{background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:10px;font-size:14px}
+textarea{width:100%;min-height:84px;box-sizing:border-box}
+button{border:none;border-radius:8px;padding:10px 14px;font-weight:600;cursor:pointer;color:#fff;background:#2563eb}
+.btn-green{background:#059669}.btn-purp{background:#7c3aed}.btn-red{background:#dc2626}.btn-dark{background:#1e293b}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;background:#ef4444;margin-right:4px}.dot.on{background:#10b981}.dot.px{background:#3b82f6}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.item{background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+video,img.preview{width:100%;border-radius:8px;background:#000;max-height:240px;object-fit:contain}
+.prog-wrap{background:#1e293b;height:6px;border-radius:4px;overflow:hidden}.prog-bar{background:#10b981;height:100%}
+.item-acts{display:flex;gap:6px;flex-wrap:wrap}.act{padding:6px 10px;font-size:12px;background:#334155;color:#fff;border-radius:6px;text-decoration:none}
+</style></head><body><div class="wrap">
+<div class="card">
+  <div class="row" style="justify-content:space-between">
+    <div><b style="font-size:18px;color:#38bdf8">EMPIRE STUDIO 2026</b> <small style="color:#94a3b8">WAN 2.2 MoE | FP32-VAE | MMAudio V2 | 8K HDR10+</small></div>
+    <button class="btn-red" onclick="act('/purge')">&#1057;&#1073;&#1088;&#1086;&#1089;&#1080;&#1090;&#1100; VRAM</button>
+  </div>
+  <div class="row" style="font-size:13px">
+    <span><i id="d-comfy" class="dot"></i>ComfyUI (8188)</span>
+    <span><i id="d-ollama" class="dot"></i>Alamut (11434)</span>
+    <span><i id="d-px" class="dot"></i><b id="t-px">USB: &#1053;&#1077;&#1090;</b></span>
+    <span id="t-vram">VRAM: 0/12288 MB</span>
+    <span id="t-sys">GPU: 0%</span>
+  </div>
+</div>
+<div class="card">
+  <div class="row">
+    <button class="btn-dark" onclick="addCam(', smooth dolly zoom in')">Zoom In</button>
+    <button class="btn-dark" onclick="addCam(', cinematic 360 orbit camera movement')">Orbit</button>
+    <button class="btn-dark" onclick="addCam(', slow crane up reveal shot')">Crane Up</button>
+    <button class="btn-dark" onclick="addCam(', dynamic FPV drone flythrough')">FPV Drone</button>
+    <button class="btn-dark" onclick="addCam(', steady horizontal tracking pan')">Pan</button>
+    <button class="btn-purp" onclick="addTurbo()">⚡ TURBO (6 шагов)</button>
+  </div>
+  <textarea id="prompt" placeholder="&#1054;&#1087;&#1080;&#1096;&#1080;&#1090;&#1077; &#1089;&#1094;&#1077;&#1085;&#1091;..."></textarea>
+  <div class="row" style="margin-top:8px">
+    <label style="font-size:12px">&#1050;&#1072;&#1076;&#1088; &#1040;: <input type="file" id="img1" accept="image/*"></label>
+    <label style="font-size:12px">&#1050;&#1072;&#1076;&#1088; &#1041;: <input type="file" id="img2" accept="image/*"></label>
+  </div>
+  <div class="row">
+    <select id="dur"><option value="81">81 &#1082;&#1072;&#1076;&#1088;</option><option value="121">121 &#1082;&#1072;&#1076;&#1088;</option><option value="49">49 &#1082;&#1072;&#1076;&#1088;&#1086;&#1074;</option></select>
+    <select id="asp"><option value="16:9">16:9</option><option value="9:16">9:16</option><option value="1:1">1:1</option></select>
+    <input id="seed" type="number" value="-1" style="width:90px">
+    <label style="font-size:13px"><input type="checkbox" id="chainPrev"> &#1057;&#1082;&#1083;&#1077;&#1081;&#1082;&#1072; &#1089;&#1094;&#1077;&#1085;</label>
+    <label style="font-size:13px"><input type="checkbox" id="useAudio" checked> MMAudio V2</label>
+  </div>
+  <div class="row">
+    <button class="btn-green" onclick="send('video')">&#1057;&#1076;&#1077;&#1083;&#1072;&#1090;&#1100; &#1074;&#1080;&#1076;&#1077;&#1086;</button>
+    <button onclick="send('image')">&#1050;&#1072;&#1088;&#1090;&#1080;&#1085;&#1082;&#1072;</button>
+    <button class="btn-purp" id="btnMagic" onclick="magicPrompt()">&#1059;&#1083;&#1091;&#1095;&#1096;&#1080;&#1090;&#1100; (Alamut)</button>
+    <button class="btn-dark" onclick="runStoryboard()">&#1040;&#1074;&#1090;&#1086;-&#1089;&#1094;&#1077;&#1085;&#1072;&#1088;&#1080;&#1081; (4)</button>
+    <button class="btn-dark" onclick="assembleMovie()">&#1057;&#1082;&#1083;&#1077;&#1080;&#1090;&#1100; &#1092;&#1080;&#1083;&#1100;&#1084;</button>
+  </div>
+</div>
+<div id="gallery" class="grid"></div>
+</div><script>
+function addCam(t){const p=document.getElementById('prompt');p.value=(p.value.trim()+' '+t).trim();}
+function addTurbo(){const p=document.getElementById('prompt');if(!p.value.includes('[TURBO]'))p.value='[TURBO] '+p.value;}
+async function act(u){await fetch(u,{method:'POST'});load();}
+async function purge(){await fetch('/purge',{method:'POST'});load();}
+async function pushPixel(id){const r=await fetch('/push_pixel/'+id,{method:'POST'});const d=await r.json();alert(d.msg||'OK');}
+async function addMusic(id){const i=document.createElement('input');i.type='file';i.accept='audio/*';i.onchange=async()=>{if(!i.files[0])return;const fd=new FormData();fd.append('audio',i.files[0]);const r=await fetch('/add_music/'+id,{method:'POST',body:fd});const d=await r.json();alert(d.msg||'Готово');load();};i.click();}
+async function magicPrompt(){const p=document.getElementById('prompt').value.trim();if(!p)return;const tb=p.includes('[TURBO]');const fd=new FormData();fd.append('prompt',p.replace('[TURBO]','').trim());const r=await fetch('/magic_prompt',{method:'POST',body:fd});const d=await r.json();if(d.enhanced)document.getElementById('prompt').value=(tb?'[TURBO] ':'')+d.enhanced;}
+async function runJob(mode){
+  const p=document.getElementById('prompt').value.trim();
+  const f1=document.getElementById('img1').files[0],f2=document.getElementById('img2').files[0];
+  if(!p&&!f1)return alert('Введите описание сцены или выберите кадр');
+  const fd=new FormData();
+  fd.append('prompt',p||'Cinematic motion');
+  fd.append('mode',(mode==='video'&&f1)?'i2v':mode);
+  fd.append('seed',document.getElementById('seed').value||'-1');
+  fd.append('use_audio',document.getElementById('useAudio').checked?'1':'0');
+  if(f1)fd.append('file1',f1);
+  if(f2)fd.append('file2',f2);
+  document.getElementById('img1').value='';document.getElementById('img2').value='';
+  await fetch('/run',{method:'POST',body:fd});
+  load();
+}
+async function runStoryboard(){const p=document.getElementById('prompt').value.trim();if(!p)return alert('Введите идею фильма');const fd=new FormData();fd.append('prompt',p);const r=await fetch('/storyboard',{method:'POST',body:fd});const d=await r.json();alert('Запущено сцен: '+(d.count||4));load();}
+async function assembleMovie(){const r=await fetch('/assemble_movie',{method:'POST'});const d=await r.json();alert(d.msg||d.file||'Готово');load();}
+function renderCard(x){
+  let h='<div class="item"><div style="display:flex;justify-content:space-between;font-size:12px"><b>['+x.mode+'] '+x.status+' ('+x.progress+'%)</b><span>#'+x.job_id+'</span></div>';
+  if(x.progress>0&&x.progress<100)h+='<div class="prog-wrap"><div class="prog-bar" style="width:'+x.progress+'%"></div></div><small>'+x.step_info+'</small>';
+  h+='<div style="font-size:13px">'+(x.idea||'').replace(/</g,'&lt;')+'</div>';
+  if(x.media_url)h+=x.is_video?'<video src="'+x.media_url+'" controls loop></video>':'<img class="preview" src="'+x.media_url+'">';
+  h+='<div class="item-acts">';
+  if(x.media_url){
+    h+='<a class="act" href="'+x.media_url+'" download>MP4/PNG</a>';
+    h+='<button class="act" style="background:#1e3a8a" onclick="pushPixel(\''+x.job_id+'\')">Pixel</button>';
+    if(x.is_video)h+='<button class="act" style="background:#6d28d9" onclick="addMusic(\''+x.job_id+'\')">+ MP3</button>';
+  }
+  h+='<button class="act" onclick="act(\'/retry/'+x.job_id+'\')">Retry</button><button class="act" style="background:#7f1d1d" onclick="act(\'/delete/'+x.job_id+'\')">X</button></div></div>';
+  return h;
+}
+async function load(){
+  try{
+    const [rj,rt]=await Promise.all([fetch('/jobs'),fetch('/telemetry')]);
+    const d=await rj.json(),t=await rt.json();
+    document.getElementById('d-comfy').className='dot '+(t.comfy==='ON'?'on':'');
+    document.getElementById('d-ollama').className='dot '+(t.ollama==='ON'?'on':'');
+    document.getElementById('d-px').className='dot '+(t.pixel!=='OFF'?'px':'');
+    document.getElementById('t-px').innerText=t.pixel||'USB: OFF';
+    document.getElementById('t-vram').innerText='VRAM: '+(t.vram_used||0)+'/'+(t.vram_tot||12288)+' MB';
+    document.getElementById('t-sys').innerText='GPU: '+(t.gpu||0)+'% | '+(t.temp||0)+'C | Q: '+(t.queue||0);
+    document.getElementById('gallery').innerHTML=d.map(renderCard).join('');
+  }catch(e){}
+}
+setInterval(load,2000);load();
+</script></body></html>
