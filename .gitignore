@@ -7,3 +7,5 @@ __pycache__/
 venv*/
 snapshots/
 _COLD_LEGACY_ARCHIVE/
+.aider*
+.env
