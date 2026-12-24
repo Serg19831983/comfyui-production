@@ -288,3 +288,5 @@ async def add_music(jid: str, audio: UploadFile = File(...)):
     return {"ok": False, "msg": "Ошибка FFmpeg"}
 if __name__ == "__main__":
     uvicorn.run(app, host="127.0.0.1", port=9000)
+
+import inspect; inspect.currentframe().f_code.co_name
