@@ -81,7 +81,7 @@ def run_pipeline(theme="Cyber-Bioluminescent Leviathan ascending from an abyssal
                 time.sleep(5)
     lst = ep_dir / "concat.txt"
     lst.write_text("\n".join(f"file '{p.as_posix()}'" for p in parts), encoding="utf-8")
-    subprocess.run([FFMPEG, "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-c:v", "h264_nvenc", "-preset", "p7", "-cq", "14", "-c:a", "aac", "-b:a", "320k", str(final_mp4)], check=True)
+    subprocess.run([FFMPEG, "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-c:v", "libx264", "-preset", "fast", "-crf", "16", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "320k", str(final_mp4)], check=True)
     subprocess.run([ADB, "push", str(final_mp4), f"/sdcard/Download/AI_Studio_2026/{final_mp4.name}"], capture_output=True)
     conn.execute("INSERT INTO episodes (concept, video_path, status) VALUES (?, ?, ?)", (theme, str(final_mp4), "COMPLETED"))
     conn.commit()

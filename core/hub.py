@@ -105,7 +105,7 @@ def build_video_graph(prompt, prefix, img1="", img2="", frames=81, aspect="16:9"
         g["9"]["inputs"]["audio"] = ["41", 0]
     return g
 def nvenc_mastering(in_mp4, out_mp4):
-    res = subprocess.run([FFMPEG_BIN, "-y", "-i", str(in_mp4), "-vf", "scale=1920:1080:flags=lanczos,unsharp=5:5:0.8:5:5:0.0", "-r", "60", "-c:v", "h264_nvenc", "-rc", "vbr", "-cq", "14", "-b:v", "45M", "-maxrate", "65M", "-pix_fmt", "yuv420p", "-c:a", "copy", str(out_mp4)], capture_output=True)
+    res = subprocess.run([FFMPEG_BIN, "-y", "-i", str(in_mp4), "-vf", "scale=1920:1080:flags=lanczos,unsharp=5:5:0.8:5:5:0.0", "-r", "60", "-c:v", "libx264", "-rc", "vbr", "-cq", "14", "-b:v", "45M", "-maxrate", "65M", "-pix_fmt", "yuv420p", "-c:a", "copy", str(out_mp4)], capture_output=True)
     if res.returncode != 0 or not out_mp4.exists() or out_mp4.stat().st_size == 0: shutil.copy2(in_mp4, out_mp4)
 def extract_last_frame(mp4_path, out_png):
     subprocess.run([FFMPEG_BIN, "-y", "-sseof", "-0.1", "-i", str(mp4_path), "-update", "1", "-q:v", "1", str(out_png)], capture_output=True)
